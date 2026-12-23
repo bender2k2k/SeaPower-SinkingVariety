@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SinkingVariety</AssemblyName>
+    <RootNamespace>SinkingVariety</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <!-- Listed one by one: the order of the files is part of a reproducible build. -->
+  <ItemGroup>
+    <Compile Include="Plugin.cs" />
+    <Compile Include="SinkController.cs" />
+    <Compile Include="SinkingApi.cs" />
+  </ItemGroup>
+</Project>

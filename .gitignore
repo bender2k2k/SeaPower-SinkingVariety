@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+.vs/
+.idea/
+*.user
+
+# never commit binaries: neither ours nor the game's
+*.dll
+*.pdb

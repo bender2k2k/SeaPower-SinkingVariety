@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SinkingVariety.BreakInTwo</AssemblyName>
+    <RootNamespace>SinkingVariety.BreakInTwo</RootNamespace>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <!-- Listed one by one: the order of the files is part of a reproducible build. -->
+  <ItemGroup>
+    <Compile Include="BowSection.cs" />
+    <Compile Include="BreakPlugin.cs" />
+    <Compile Include="Breaker.cs" />
+    <Compile Include="HitTracker.cs" />
+    <Compile Include="MeshSplitter.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SinkingVariety\SinkingVariety.csproj" Private="false" />
+  </ItemGroup>
+</Project>
