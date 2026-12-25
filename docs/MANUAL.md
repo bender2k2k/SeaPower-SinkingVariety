@@ -1,5 +1,7 @@
 # Sinking Variety 0.4.2 for Sea Power
 
+Source code: https://github.com/bender2k2k/SeaPower-SinkingVariety
+
 Ships in Sea Power no longer all go down the same way. After the killing blow a ship settles slowly as the water spreads through her, then loses her stability and goes down on her side, capsizes and floats keel-up for a while, sinks bow first or stern first with the other end high in the air, or, with the optional module, **breaks in two**: at once after a magazine explosion, or late, when she is nearly gone.
 
 Nothing is animated. The mod steers the game's own buoyancy physics (10 points: 5 sections, port and starboard) with asymmetric flooding, a shifted centre of mass and a limited steering torque, so every sinking is a little different and works with every ship, including those added by other mods.

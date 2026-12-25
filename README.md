@@ -25,6 +25,15 @@ dotnet build src/SinkingVariety.BreakInTwo/SinkingVariety.BreakInTwo.csproj -c R
 
 The result is in `src/<project>/bin/Release/netstandard2.1/`. The build is deterministic: the same source, the same game and Anchor Chain versions and the same SDK give the same file. No game, BepInEx or Anchor Chain files are included here; they are read from your own installation.
 
+## Published builds
+
+The DLL on the Workshop is the one this source gives. Its SHA-256:
+
+| Version | File | SHA-256 |
+|---|---|---|
+| 0.4.2 | `SinkingVariety.dll` | `16cdd1d3f808dd6639657c20725136af5dbcd3b141df3dd13d5d644142c1f62f` |
+| 0.4.2 | `SinkingVariety.BreakInTwo.dll` | `e2e076bea56ae65f1b7df90948d5f68155817cdf64c83e49324955530db68219` |
+
 ## License
 
 [MIT](LICENSE). Sea Power is by Triassic Games and published by MicroProse; this is an unofficial mod.
