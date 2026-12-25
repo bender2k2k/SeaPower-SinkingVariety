@@ -21,7 +21,7 @@ Nothing is animated. The mod steers the game's own buoyancy physics (10 points: 
   - Anchor Chain on the Steam Workshop: https://steamcommunity.com/sharedfiles/filedetails/?id=3380210757
   - Installation guide (preloader + Workshop item): https://seapower-modders.github.io/AnchorChain/install-anchor-chain.html
   - Preloader download (`ACPreloader.zip`, Releases section): https://github.com/SeaPower-Modders/AnchorChain
-- Built against Sea Power 0.9.2.
+- Built against Sea Power 0.9.3.
 
 ## Installation
 
@@ -186,7 +186,7 @@ The mod writes its own log to `BepInEx\SinkingVariety.log`, cleared at every gam
 
 - **0.4.2**: "awash" ending declared by a unit (Fate=Awash), for wooden ships that flood but do not sink.
 - **0.4.1**: "torn apart" break for ships rammed amidships: at once but without explosion, normal times, a stern more likely to float on. Asked by other mods through `SinkingApi.BreakIsRamFor` (API 6), e.g. Ramming & Collisions.
-- **0.4.0**: after the killing blow ships settle slowly and almost level before rolling over, plunging or breaking; destroyed ships start sinking at once. Late breaks, immediate ones for magazine explosions (and some critical underwater hits); a more violent break; each half chooses its own fate; the bow section loses its way within seconds. Built for Sea Power 0.9.2.
+- **0.4.0**: after the killing blow ships settle slowly and almost level before rolling over, plunging or breaking; destroyed ships start sinking at once. Late breaks, immediate ones for magazine explosions (and some critical underwater hits); a more violent break; each half chooses its own fate; the bow section loses its way within seconds. Built for Sea Power 0.9.3.
 - **0.3.4**: the stern section of a broken ship no longer rides high (`BrokenSternDepth`).
 - **0.3.3**: flooding at one end (or on one side) dominates the choice; flooding read as modified by Alternative Damage Model.
 - **0.3.2**: first public release.
