@@ -7,26 +7,26 @@ using UnityEngine;
 namespace SinkingVariety
 {
     /// <summary>
-    /// Stato dell'affondamento di una singola nave.
+    /// State of one ship's sinking.
     /// </summary>
     internal sealed class SinkState
     {
         public Scenario Scenario;
         public double StartTime;
-        public int Side;          // +1 = si corica su babordo (rollio positivo), -1 = tribordo
-        public int End;           // +1 = prua sotto, -1 = poppa sotto
-        public float SizeFactor;  // durate: 1 = nave di ~120 m
+        public int Side;          // +1 = lies down to port (positive roll), -1 = to starboard
+        public int End;           // +1 = bow under, -1 = stern under
+        public float SizeFactor;  // durations: 1 = a ship of ~120 m
         public float Length, Width, Height; // game units (1 unit = 67.2 m)
         public float LengthM;               // metres
 
-        // Parametri dello scenario (gradi, secondi)
+        // Parameters of the ending (degrees, seconds)
         public float RollStart, PitchStart;
         public float RollFinal, PitchInitial, PitchFinal;
         public float T1, THold, T2;
         public float TRelease;    // until then the ship is held near the surface (float assist)
         public float Y0, YDrop;   // float assist: root height at the start and how much it may sink meanwhile
         public float VertI;
-        public float CutZ;        // BreakInTwo: posizione del taglio (z locale, + = prua)
+        public float CutZ;        // BreakInTwo: position of the cut (local z, + = bow)
         public float RefZ = float.NaN, StubLen; // BreakInTwo: centre and length of the stern section (local z)
         public int Seed;
 
@@ -42,7 +42,7 @@ namespace SinkingVariety
         public float PullBoost = 1f;
         public float AwashDropU;              // 0.4.2: how far below her waterline she settles when swamped (game units)
 
-        // Controllori
+        // Controllers
         public float RollUnwrapped;
         public bool RollInit;
         public float RollI, PitchI;
@@ -63,7 +63,7 @@ namespace SinkingVariety
         private const float Deg = Mathf.Rad2Deg;
         private const float Rad = Mathf.Deg2Rad;
 
-        // ------------------------------------------------------------------ avvio
+        // ------------------------------------------------------------------ start
 
         public static void OnSinkStarted(Compartments c)
         {
@@ -112,7 +112,7 @@ namespace SinkingVariety
 
         public static void Forget(Compartments c) => States.Remove(c);
 
-        // ------------------------------------------------------------------ scelta
+        // ------------------------------------------------------------------ choice
 
         private static float FloodOf(FloodingCompartment fc)
         {
@@ -132,10 +132,10 @@ namespace SinkingVariety
                 LengthM = lengthM,
                 Name = SafeName(ob),
             };
-            // le dimensioni del gioco sono in unità Unity (1 unità = 67,2 m)
+            // the game's dimensions are in Unity units (1 unit = 67.2 m)
             s.SizeFactor = Mathf.Clamp(s.LengthM / 120f, 0.6f, 2.5f) * Plugin.TimeScale.Value;
 
-            // Dove è entrata l'acqua
+            // Where the water came in
             float port = 0f, stbd = 0f, fwd = 0f, aft = 0f;
             int n = c._compartmentsCount;
             for (int i = 0; i < n; i++)
@@ -148,8 +148,8 @@ namespace SinkingVariety
                 if (i >= n - 2) aft += p + q;
             }
             float total = port + stbd + 1f;
-            float sideAsym = (port - stbd) / total;   // >0: più acqua a babordo
-            float endAsym = (fwd - aft) / total;      // >0: più acqua a prua
+            float sideAsym = (port - stbd) / total;   // >0: more water to port
+            float endAsym = (fwd - aft) / total;      // >0: more water forward
 
             Transform tr = ((Component)ob).transform;
             float roll = RollOf(tr);
@@ -159,14 +159,14 @@ namespace SinkingVariety
             s.EndAsym = endAsym;
             s.PitchStart = pitch;
 
-            // Seme: deterministico se c'è il multiplayer (host e client devono vedere la stessa cosa)
+            // Seed: deterministic with multiplayer (host and clients must see the same thing)
             int seed = Plugin.MultiplayerPresent
                 ? unchecked(ob.UniqueID * 7919 + StableHash(s.Name))
                 : unchecked(System.Environment.TickCount ^ (ob.UniqueID * 7919));
             var rnd = new System.Random(seed);
             s.Seed = seed;
 
-            // Fattore taglia: le navi grandi non si capovolgono quasi mai
+            // Size factor: large ships hardly ever capsize
             float disp = Mathf.Max(c._displacement, 1f);
             float capsizeSize = disp < 1500f ? 1.6f : disp < 5000f ? 1.0f : disp < 12000f ? 0.6f : disp < 25000f ? 0.3f : 0.1f;
             float listSize = disp > 25000f ? 1.3f : 1f;
@@ -176,7 +176,7 @@ namespace SinkingVariety
             float wCap = Plugin.WCapsize.Value * capsizeSize;
             float wBow = Plugin.WBow.Value;
             float wStern = Plugin.WStern.Value;
-            // Rottura in due: il modulo fornisce una probabilità che dipende dalla causa dell'affondamento
+            // Break in two: the module gives a chance that depends on the cause of the sinking
             float pBreak = 0f;
             string breakWhy = null;
             try
@@ -196,7 +196,7 @@ namespace SinkingVariety
                 wCap *= 1f + 3f * sa + Mathf.Abs(roll) / 15f;
                 wBow *= 1f + 5f * Mathf.Max(endAsym, 0f) + Mathf.Max(pitch, 0f) / 2f;
                 wStern *= 1f + 5f * Mathf.Max(-endAsym, 0f) + Mathf.Max(-pitch, 0f) / 2f;
-                // Allagamento molto uniforme: più probabile l'affondamento dritto
+                // Very even flooding: going down upright is likelier
                 if (sa < 0.05f && ea < 0.05f) wEven *= 1.5f;
 
                 // 0.3.3: when the water is clearly at one end (or on one side) that evidence dominates,
@@ -220,7 +220,7 @@ namespace SinkingVariety
             Scenario sc = Plugin.ForceScenario.Value;
             if (sc == Scenario.Random)
             {
-                float rb = (float)rnd.NextDouble(); // estratto sempre, così la sequenza casuale non cambia con o senza modulo
+                float rb = (float)rnd.NextDouble(); // always drawn, so the random sequence is the same with or without the module
                 if (pBreak > 0f && rb < pBreak)
                 {
                     sc = Scenario.BreakInTwo;
@@ -261,7 +261,7 @@ namespace SinkingVariety
             }
             s.Scenario = sc;
 
-            // Lato: dove c'è più acqua, altrimenti dove è già inclinata, altrimenti a caso
+            // Side: where there is more water, else where she already lists, else at random
             if (Mathf.Abs(sideAsym) > 0.03f) s.Side = sideAsym > 0f ? 1 : -1;
             else if (Mathf.Abs(roll) > 2f) s.Side = roll > 0f ? 1 : -1;
             else s.Side = rnd.Next(2) == 0 ? 1 : -1;
@@ -315,7 +315,7 @@ namespace SinkingVariety
                     break;
                 case Scenario.BreakInTwo:
                 {
-                    // Il troncone di poppa resta la nave originale: affonda dalla parte del taglio (prua giù)
+                    // The stern section is still the original ship: she sinks by the cut (bow down)
                     s.RollFinal = s.Side * R(0f, 15f);
                     s.PitchInitial = R(20f, 30f);
                     s.PitchFinal = R(Plugin.PlungeMin.Value, Plugin.PlungeMax.Value);
@@ -324,7 +324,7 @@ namespace SinkingVariety
                     s.THold = R(10f, 30f) * sf * hold;          // stern section standing up before she goes
                     s.TRelease = s.T1 + s.T2 + s.THold;
                     s.YDrop = 0.06f * s.Length;
-                    // Taglio: nella sezione centrale più allagata (1..3), con un po' di variazione
+                    // Cut: in the most flooded of the middle sections (1..3), with a little variation
                     int best = 2; float bestF = -1f;
                     for (int i = 1; i <= 3 && i < n; i++)
                     {
@@ -333,7 +333,7 @@ namespace SinkingVariety
                     }
                     float Lc = c.getBounds().size.z; float zc = 0.5f * Lc - Lc * (0.5f + best) / 5f; // section centre, exactly as in Compartments.Init
                     s.CutZ = Mathf.Clamp(0.6f * zc + R(-0.06f, 0.06f) * s.Length, -0.22f * s.Length, 0.22f * s.Length);
-                    // Se il modulo sa dove è avvenuto il colpo decisivo, il taglio va lì
+                    // If the module knows where the decisive hit was, the cut goes there
                     try
                     {
                         if (SinkingApi.BreakCut != null)
@@ -368,7 +368,7 @@ namespace SinkingVariety
             return s;
         }
 
-        // ------------------------------------------------------------------ condizioni iniziali
+        // ------------------------------------------------------------------ initial conditions
 
         private static void ApplyInitialConditions(Compartments c, Rigidbody rb, SinkState s)
         {
@@ -397,7 +397,7 @@ namespace SinkingVariety
                 case Scenario.List:
                 case Scenario.Capsize:
                 {
-                    // Lato basso: babordo se Side=+1
+                    // Low side: port if Side=+1
                     var low = s.Side > 0 ? c._portCompartments : c._starboardCompartments;
                     var high = s.Side > 0 ? c._starboardCompartments : c._portCompartments;
                     for (int i = 0; i < n; i++)
@@ -406,10 +406,10 @@ namespace SinkingVariety
                         low[i]._currentFlooding += 25f * bias;
                         high[i]._floodingRate *= Mathf.Lerp(1f, 0.3f, Mathf.Clamp01(bias));
                     }
-                    // Babordo = -x locale
+                    // Port = local -x
                     com.x += -s.Side * 0.18f * s.Width * Mathf.Min(bias, 1.5f);
                     if (s.Scenario == Scenario.Capsize)
-                        com.y += 0.25f * s.Height; // baricentro alto: la nave diventa instabile
+                        com.y += 0.25f * s.Height; // high centre of gravity: the ship becomes unstable
                     break;
                 }
                 case Scenario.Bow:
@@ -433,13 +433,13 @@ namespace SinkingVariety
                             }
                         }
                     }
-                    // Prua = +z locale
+                    // Bow = local +z
                     com.z += s.End * 0.12f * s.Length * Mathf.Min(bias, 1.5f);
                     break;
                 }
                 case Scenario.BreakInTwo:
                 {
-                    // Le sezioni a prua del taglio non esistono più: niente galleggiamento lì
+                    // The sections forward of the cut are gone: no buoyancy there
                     for (int i = 0; i < n; i++)
                     {
                         float Lc = c.getBounds().size.z; float zc = 0.5f * Lc - Lc * (0.5f + i) / 5f;
@@ -459,7 +459,7 @@ namespace SinkingVariety
                             }
                         }
                     }
-                    // Baricentro al centro del troncone di poppa
+                    // Centre of gravity at the middle of the stern section
                     float aftCentre = 0.5f * (s.CutZ - 0.5f * s.Length);
                     com.z = Mathf.Lerp(com.z, aftCentre, 0.7f);
                     // 0.3.4: the float assist holds the stern section's own centre at the surface, not the
@@ -672,7 +672,7 @@ namespace SinkingVariety
             rb.WakeUp();
         }
 
-        // ------------------------------------------------------------------ guida per frame fisico
+        // ------------------------------------------------------------------ control, every physics step
 
         public static void OnFixedUpdate(Compartments c)
         {
@@ -684,13 +684,13 @@ namespace SinkingVariety
                 var rb = ob?._obp?._rigidbody;
                 if (rb == null || rb.isKinematic || ob._turnOffRigidbodyTime > 0.0)
                 {
-                    s.Released = true; // sul fondale o fisica disattivata
+                    s.Released = true; // on the sea bed, or physics switched off
                     return;
                 }
                 Transform tr = ((Component)ob).transform;
 
-                // Molto in profondità la guida non serve più
-                if (tr.position.y < -(0.6f * s.Length + 1.5f)) // ~100 m sotto la superficie oltre mezza lunghezza
+                // Very deep, the control is no longer needed
+                if (tr.position.y < -(0.6f * s.Length + 1.5f)) // ~100 m below the surface plus half a length
                 {
                     s.Released = true;
                     return;
@@ -699,7 +699,7 @@ namespace SinkingVariety
                 float t = (float)(GameTime.missionElapsedTime - s.StartTime);
                 if (t < 0f) t = 0f;
 
-                // Misura (rollio "srotolato" per poter passare i 180°)
+                // Measurement (roll "unwrapped" so that it can pass 180 degrees)
                 float roll = RollOf(tr);
                 if (!s.RollInit) { s.RollUnwrapped = roll; s.RollInit = true; }
                 else s.RollUnwrapped += Mathf.DeltaAngle(Wrap(s.RollUnwrapped), roll);
@@ -717,7 +717,7 @@ namespace SinkingVariety
                     t = 0f;
                 }
 
-                // Assetto obiettivo
+                // Target attitude
                 float rollT, pitchT;
                 Targets(s, t, out rollT, out pitchT);
 
@@ -727,13 +727,13 @@ namespace SinkingVariety
                 float maxA = Plugin.MaxAssistAccel.Value * strength;
                 float damp = rb.angularDamping;
 
-                // Rollio: asse = prua (rotazione positiva = babordo giù)
+                // Roll: axis = the bow (positive rotation = port side down)
                 Vector3 rollAxis = tr.forward;
                 float rollRate = Vector3.Dot(rb.angularVelocity, rollAxis); // rad/s
                 float aRoll = Controller(rollT - s.RollUnwrapped, rollRate, damp, s.SizeFactor, dt, ref s.RollI, maxA);
 
-                // Beccheggio: asse orizzontale perpendicolare alla prua (rotazione positiva = prua giù),
-                // valido anche con la nave coricata o capovolta
+                // Pitch: horizontal axis at right angles to the bow (positive rotation = bow down),
+                // valid with the ship on her side or keel-up too
                 Vector3 pitchAxis = Vector3.Cross(Vector3.up, tr.forward);
                 float aPitch = 0f;
                 if (pitchAxis.sqrMagnitude > 0.01f && t >= s.SnapUntil)
@@ -778,20 +778,20 @@ namespace SinkingVariety
         }
 
         /// <summary>
-        /// Controllore di velocità angolare: vuole una velocità proporzionale all'errore d'angolo
-        /// (limitata), compensa lo smorzamento angolare del rigidbody e aggiunge un integrale
-        /// limitato per vincere il momento raddrizzante del galleggiamento.
-        /// Ritorna un'accelerazione angolare in rad/s².
+        /// Angular velocity controller: wants a speed proportional to the angle error
+        /// (limited), compensates the rigidbody's angular damping and adds a limited
+        /// integral to overcome the righting moment of the buoyancy.
+        /// Returns an angular acceleration in rad/s².
         /// </summary>
         internal static float Controller(float errDeg, float rateRad, float damping, float sizeFactor, float dt, ref float integ, float maxA)
         {
             float maxRateDeg = 6f / Mathf.Max(sizeFactor, 0.3f);
             float desiredDeg = Mathf.Clamp(errDeg * 0.5f, -maxRateDeg, maxRateDeg);
             float desired = desiredDeg * Rad;
-            // 1) compensazione dello smorzamento angolare artificiale del rigidbody (in acqua è ~20/s):
-            //    senza questa la nave non riuscirebbe a ruotare alla velocità voluta
+            // 1) compensation of the rigidbody's artificial angular damping (in water it is ~20/s):
+            // without it the ship could not turn at the speed wanted
             float dampComp = damping * desired;
-            // 2) PI sulla velocità, limitato: è la parte che "vince" il momento raddrizzante
+            // 2) PI on the speed, limited: the part that "beats" the righting moment
             float rateErr = desired - rateRad;
             integ = Mathf.Clamp(integ + rateErr * 1.5f * dt, -maxA, maxA);
             float pi = Mathf.Clamp(2.5f * rateErr + integ, -maxA, maxA);
@@ -840,7 +840,7 @@ namespace SinkingVariety
             }
         }
 
-        // ------------------------------------------------------------------ utilità
+        // ------------------------------------------------------------------ utilities
 
         /// <summary>
         /// Vertical velocity controller (game units): wants a speed proportional to the height error, compensates
@@ -862,10 +862,10 @@ namespace SinkingVariety
             return x * x * (3f - 2f * x);
         }
 
-        /// <summary>Rollio in gradi, positivo = babordo giù (come localEulerAngles.z nel gioco). Range ±180.</summary>
+        /// <summary>Roll in degrees, positive = port side down (like localEulerAngles.z in the game). Range ±180.</summary>
         internal static float RollOf(Transform tr) => Mathf.Atan2(tr.right.y, tr.up.y) * Deg;
 
-        /// <summary>Beccheggio in gradi, positivo = prua giù. Range ±90.</summary>
+        /// <summary>Pitch in degrees, positive = bow down. Range ±90.</summary>
         internal static float PitchOf(Transform tr) => Mathf.Asin(Mathf.Clamp(-tr.forward.y, -1f, 1f)) * Deg;
 
         internal static float Wrap(float a)

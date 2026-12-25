@@ -7,8 +7,8 @@ using SeaPower;
 namespace SinkingVariety.BreakInTwo
 {
     /// <summary>
-    /// Modulo opzionale di Sinking Variety: aggiunge lo scenario "la nave si spezza in due".
-    /// Per pubblicare senza questa funzione basta non distribuire SinkingVariety.BreakInTwo.dll.
+    /// Optional module of Sinking Variety: adds the ending in which the ship breaks in two.
+    /// To publish without it, leave SinkingVariety.BreakInTwo.dll out.
     /// </summary>
     [BepInPlugin(Guid, Name, Version)]
     [BepInDependency(SinkingVariety.Plugin.Guid, BepInDependency.DependencyFlags.HardDependency)]
@@ -91,7 +91,7 @@ namespace SinkingVariety.BreakInTwo
             Logger.LogInfo($"{Name} {Version} registered.");
         }
 
-        // Il plugin base chiede probabilità, motivo e taglio in sequenza nello stesso istante: si valuta una volta sola
+        // The base plugin asks for chance, reason and cut one after the other at the same instant: judged only once
         private static Compartments _lastC;
         private static float _lastFrame = -1f;
         private static HitTracker.Verdict _last;

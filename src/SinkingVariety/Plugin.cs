@@ -16,7 +16,7 @@ namespace SinkingVariety
         Capsize = 3,
         Bow = 4,
         Stern = 5,
-        BreakInTwo = 6, // richiede il modulo SinkingVariety.BreakInTwo.dll
+        BreakInTwo = 6, // needs the module SinkingVariety.BreakInTwo.dll
         Awash = 7,      // 0.4.2: wooden galleys: swamped, she settles to her gunwale and stays there
     }
 
@@ -55,7 +55,7 @@ namespace SinkingVariety
         internal static ConfigEntry<KeyboardShortcut> KeyCycleScenario;
         internal static ConfigEntry<bool> ShowOverlay;
 
-        // Anchor Chain carica i mod del Workshop dopo di noi: il controllo va fatto quando serve, non in Awake.
+        // Anchor Chain loads the Workshop mods after us: the check is made when it is needed, not in Awake.
         internal static bool MultiplayerPresent => BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(MpGuid)
                                                    || AccessTools.TypeByName("SeapowerMultiplayer.NetworkManager") != null;
         internal static bool AdmPresent => BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey(AdmGuid)
@@ -113,8 +113,8 @@ namespace SinkingVariety
                 "When the game declares a ship destroyed (kill explosion) but leaves her afloat until the flooding is bad enough, start her sinking at once, with the settling phase. Nothing is changed before the killing blow.");
 
             ForceScenario = Config.Bind("Debug", "ForceScenario", Scenario.Random, "Forces one scenario for every ship (for testing). Random = normal choice.");
-            // Ctrl+J e Ctrl+K non sono usati dal gioco né dai mod installati (Ctrl+Shift+K sì: mappa IA di debug,
-            // per questo i modificatori non richiesti devono essere rilasciati). Ctrl/Shift/Alt valgono a destra e a sinistra.
+            // Ctrl+J and Ctrl+K are used neither by the game nor by the mods installed at the time (Ctrl+Shift+K is: the AI
+            // debug map; so the modifiers not asked for must be up). Either Ctrl/Shift/Alt will do, left or right.
             KeySinkSelected = Config.Bind("Debug", "SinkSelectedHotkey", new KeyboardShortcut(KeyCode.K, KeyCode.LeftControl),
                 "Sinks the selected unit at once with the ForceScenario scenario. For testing only; disabled in multiplayer. Press it without Shift or Alt.");
             KeyCycleScenario = Config.Bind("Debug", "CycleScenarioHotkey", new KeyboardShortcut(KeyCode.J, KeyCode.LeftControl),
@@ -124,7 +124,7 @@ namespace SinkingVariety
             FileLog.Init(System.IO.Path.Combine(Paths.BepInExRootPath, "SinkingVariety.log"));
             FileLog.Write($"{Name} {Version} started. Keys: sink={KeySinkSelected.Value}, scenario={KeyCycleScenario.Value}, forced={ForceScenario.Value}");
 
-            // Gestore input su un GameObject proprio, persistente tra le scene
+            // Input handler on a GameObject of its own, kept from scene to scene
             var go = new GameObject("SinkingVariety.Input");
             UnityEngine.Object.DontDestroyOnLoad(go);
             go.hideFlags = HideFlags.HideAndDontSave;
@@ -158,13 +158,13 @@ namespace SinkingVariety
                     _firstUpdateLogged = true;
                     FileLog.Write($"Key handler active. ADM: {AdmPresent}, Multiplayer: {MultiplayerPresent}");
                 }
-                // Diagnostica: registra le prime combinazioni con Ctrl premute, per capire cosa arriva al gioco
+                // Diagnostics: logs the first key combinations with Ctrl, to see what reaches the game
                 if (_keyDiagCount < 30 && Input.anyKeyDown &&
                     (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)))
                 {
                     foreach (var kc in AllKeys)
                     {
-                        if ((int)kc >= 323) break; // mouse e joystick esclusi
+                        if ((int)kc >= 323) break; // mouse and joystick left out
                         if (Input.GetKeyDown(kc) && kc != KeyCode.LeftControl && kc != KeyCode.RightControl)
                         {
                             _keyDiagCount++;
@@ -213,8 +213,8 @@ namespace SinkingVariety
         }
 
         /// <summary>
-        /// Tasto principale premuto in questo frame, modificatori richiesti tenuti (destra o sinistra)
-        /// e Ctrl/Shift/Alt non richiesti rilasciati.
+        /// Main key pressed in this frame, the modifiers asked for held (left or right)
+        /// and any Ctrl/Shift/Alt not asked for released.
         /// </summary>
         private static bool Pressed(KeyboardShortcut k)
         {
@@ -238,8 +238,8 @@ namespace SinkingVariety
 
         private static bool IsMultiplayerSession()
         {
-            // Senza dipendere dalle API del mod multiplayer: se è caricato, consideriamo
-            // la sessione "multiplayer" solo se esiste un oggetto NetworkManager attivo.
+            // Without depending on the multiplayer mod's API: if it is loaded, the session counts
+            // as "multiplayer" only if there is an active NetworkManager object.
             try
             {
                 var t = AccessTools.TypeByName("SeapowerMultiplayer.NetworkManager");
@@ -317,7 +317,7 @@ namespace SinkingVariety
         }
     }
 
-    /// <summary>Componente separato dal manager di BepInEx: legge i tasti e disegna i messaggi.</summary>
+    /// <summary>Component separate from the BepInEx manager: reads the keys and draws the messages.</summary>
     internal sealed class InputRunner : MonoBehaviour
     {
         private void Update() => Plugin.Instance?.HandleInput();
@@ -357,8 +357,8 @@ namespace SinkingVariety
             __state = __instance._isSinking;
         }
 
-        // Gira dopo Alternative Damage Model (che ripristina il baricentro) e dopo il mod
-        // multiplayer (che decide se l'affondamento è permesso su questo client).
+        // Runs after Alternative Damage Model (which restores the centre of gravity) and after the multiplayer
+        // mod (which decides whether the sinking is allowed on this client).
         [HarmonyPostfix]
         [HarmonyAfter(Plugin.AdmGuid, Plugin.MpGuid)]
         [HarmonyPriority(Priority.Last)]

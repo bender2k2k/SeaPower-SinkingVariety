@@ -7,10 +7,10 @@ using UnityEngine.Rendering;
 namespace SinkingVariety.BreakInTwo
 {
     /// <summary>
-    /// Divide una mesh in due (poppa / prua) assegnando ogni triangolo in base al suo baricentro.
-    /// Funziona anche con mesh non leggibili dalla CPU (Read/Write disattivato negli AssetBundle):
-    /// in quel caso vertici e indici vengono riletti dalla GPU.
-    /// I vertici vengono copiati byte per byte con lo stesso layout, quindi materiali e shader originali funzionano.
+    /// Splits a mesh in two (stern / bow), giving each triangle to a side by its centroid.
+    /// Also works with meshes the CPU cannot read (Read/Write off in the AssetBundles):
+    /// in that case vertices and indices are read back from the GPU.
+    /// The vertices are copied byte by byte with the same layout, so the original materials and shaders work.
     /// </summary>
     internal static class MeshSplitter
     {
@@ -19,8 +19,8 @@ namespace SinkingVariety.BreakInTwo
             public int VertexCount;
             public VertexAttributeDescriptor[] Attributes;
             public byte[][] Streams;
-            public Vector3[] Positions;          // spazio della mesh
-            public List<int[]> SubIndices;       // indici assoluti (baseVertex già applicato), solo triangoli
+            public Vector3[] Positions;          // in mesh space
+            public List<int[]> SubIndices;       // absolute indices (baseVertex already applied), triangles only
             public bool FromGpu;
         }
 
@@ -92,7 +92,7 @@ namespace SinkingVariety.BreakInTwo
                     }
                 }
 
-                // Posizioni
+                // Positions
                 int ps = mesh.GetVertexAttributeStream(VertexAttribute.Position);
                 int po = mesh.GetVertexAttributeOffset(VertexAttribute.Position);
                 int pstride = mesh.GetVertexBufferStride(ps);
@@ -132,7 +132,7 @@ namespace SinkingVariety.BreakInTwo
         }
 
         /// <summary>
-        /// Divide i triangoli: isFore riceve il baricentro del triangolo trasformato con toRoot (spazio della nave).
+        /// Splits the triangles: isFore receives the triangle's centroid transformed by toRoot (ship space).
         /// </summary>
         public static void Split(MeshData d, Matrix4x4 toRoot, Func<Vector3, bool> isFore,
                                  out List<int[]> aft, out List<int[]> fore, out int aftTris, out int foreTris)
@@ -156,7 +156,7 @@ namespace SinkingVariety.BreakInTwo
             }
         }
 
-        /// <summary>Crea una nuova mesh con gli stessi vertici e solo gli indici indicati.</summary>
+        /// <summary>Makes a new mesh with the same vertices and only the given indices.</summary>
         public static Mesh Build(string name, MeshData d, List<int[]> subIndices, Bounds bounds)
         {
             var m = new Mesh { name = name };
@@ -177,7 +177,7 @@ namespace SinkingVariety.BreakInTwo
                 var a = subIndices[i];
                 if (a.Length == 0)
                 {
-                    // sottomesh vuota: un triangolo degenere, invisibile
+                    // empty submesh: one degenerate triangle, invisible
                     all[start] = all[start + 1] = all[start + 2] = 0;
                     desc[i] = new SubMeshDescriptor(start, 3, MeshTopology.Triangles);
                     start += 3;
@@ -199,7 +199,7 @@ namespace SinkingVariety.BreakInTwo
         }
 
         /// <summary>
-        /// Sezione dello scafo sul piano z = planeZ (spazio della nave): inviluppo convesso dei punti di intersezione.
+        /// Section of the hull on the plane z = planeZ (ship space): convex hull of the intersection points.
         /// </summary>
         public static List<Vector2> Section(MeshData d, Matrix4x4 toRoot, float planeZ)
         {
@@ -250,7 +250,7 @@ namespace SinkingVariety.BreakInTwo
 
         private static float Cross(Vector2 o, Vector2 a, Vector2 b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 
-        /// <summary>Mesh piatta (ventaglio) del poligono convesso, nel piano z = planeZ, visibile da entrambi i lati.</summary>
+        /// <summary>Flat mesh (a fan) of the convex polygon, in the plane z = planeZ, visible from both sides.</summary>
         public static Mesh Cap(List<Vector2> poly, float planeZ)
         {
             var m = new Mesh { name = "SV_SectionCap" };

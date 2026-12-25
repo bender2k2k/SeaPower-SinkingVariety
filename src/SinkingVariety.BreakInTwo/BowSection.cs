@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace SinkingVariety.BreakInTwo
 {
     /// <summary>
-    /// Troncone di prua: copie visive delle parti a prua del taglio, un Rigidbody proprio e un galleggiamento
-    /// semplificato (6 punti) che si esaurisce nel tempo, più la stessa guida d'assetto di Sinking Variety.
+    /// The bow section: visual copies of the parts forward of the cut, a Rigidbody of its own and a simplified
+    /// buoyancy (6 points) that runs out with time, plus the same attitude control as Sinking Variety.
     /// </summary>
     internal sealed class BowSection : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace SinkingVariety.BreakInTwo
         {
             public Renderer Orig;
             public MeshRenderer Copy;
-            public bool OrigKeepsAft; // l'originale mostra ancora la parte di poppa
+            public bool OrigKeepsAft; // the original still shows the part aft of the cut
         }
 
         private readonly List<Proxy> _proxies = new List<Proxy>();
@@ -29,13 +29,13 @@ namespace SinkingVariety.BreakInTwo
         private double _t0;
         private float _len, _wid, _hgt, _sf;
         private Vector3[] _pts;
-        private float[] _ptLife;   // secondi di galleggiamento residuo per punto
+        private float[] _ptLife;   // seconds of buoyancy left at each point
         private float _rollFinal, _pitchFinal, _tPitch, _tRelease, _y0, _yDrop, _vertI;
         private float _rollI, _pitchI;
         private float _nextGroundCheck;
         private float _weightPerPoint;
-        // Moto orizzontale: nel gioco le navi avanzano in modo cinematico (transform.Translate con _velocityInKnots),
-        // non tramite la velocità del Rigidbody. Il troncone deve quindi "ereditare" quella deriva.
+        // Horizontal motion: in the game ships move kinematically (transform.Translate with _velocityInKnots),
+        // not through the Rigidbody's velocity. The bow section must therefore "inherit" that way.
         private Vector3 _drift0, _sep0;
         private float _shipSpeed0, _ratio = 1f;
         private float _coastTau, _sepTau, _coast = 1f;
@@ -123,15 +123,15 @@ namespace SinkingVariety.BreakInTwo
             _rb.linearDamping = 1f;
             _rb.angularDamping = 1f;
 
-            // Velocità iniziale: quella fisica (verticale, rotazioni) dal Rigidbody della nave...
+            // Initial velocity: the physical part (vertical, rotations) from the ship's Rigidbody...
             Vector3 comWorld = transform.TransformPoint(_rb.centerOfMass);
             Vector3 pv = shipRb.GetPointVelocity(comWorld);
             _rb.linearVelocity = new Vector3(0f, pv.y, 0f);
             _rb.angularVelocity = shipRb.angularVelocity;
-            // ...e quella di avanzamento dalla velocità cinematica della nave, più la spinta di separazione
+            // ...and her way from the ship's kinematic speed, plus the push that separates the halves
             _drift0 = ship._velocityVecInUnity; _drift0.y = 0f;
             float loss = Mathf.Clamp01(BreakPlugin.AftSpeedLoss.Value);
-            // riferimento = velocità della poppa già frenata: la prua non subisce la frenata
+            // reference = the stern's speed already braked: the bow is not braked
             _shipSpeed0 = _drift0.magnitude * (1f - loss);
             Vector3 fwdH = transform.forward; fwdH.y = 0f;
             if (fwdH.sqrMagnitude < 1e-4f) fwdH = Vector3.forward;
@@ -139,10 +139,10 @@ namespace SinkingVariety.BreakInTwo
             _sepTau = R(rnd, 3f, 6f);
             // 0.4.0: a broken hull, open at one end, loses her way within seconds, faster still once she tilts
             _coastTau = R(rnd, 8f, 16f) * Mathf.Sqrt(_sf);
-            // Il colpo che spezza la nave frena il troncone di poppa
+            // The blow that breaks the ship slows the stern section
             ship._velocityInKnots *= 1f - loss;
 
-            // Punti di galleggiamento: 3 lungo il troncone × 2 lati, alla linea di galleggiamento
+            // Buoyancy points: 3 along the section x 2 sides, at the waterline
             _pts = new Vector3[6];
             _ptLife = new float[6];
             float[] zs = { zA + 0.15f * lb, zMid, zB - 0.12f * lb };
@@ -152,7 +152,7 @@ namespace SinkingVariety.BreakInTwo
                 for (int s = 0; s < 2; s++)
                 {
                     _pts[i * 2 + s] = new Vector3((s == 0 ? -0.4f : 0.4f) * W, 0f, zs[i]);
-                    // il lato del taglio perde galleggiamento prima: la prua si alza (plunge: the flooded bow goes first)
+                    // the cut side loses buoyancy first: the bow rises (plunge: the flooded bow goes first)
                     int k = _fate == Fate.Plunge ? 2 - i : i;
                     float life = tSink * (k == 0 ? 0.3f : k == 1 ? 0.6f : 1f) * R(rnd, 0.85f, 1.15f);
                     _ptLife[i * 2 + s] = _fate == Fate.Capsize ? life * 1.6f : _fate == Fate.Plunge ? life * 0.7f * kT
@@ -340,7 +340,7 @@ namespace SinkingVariety.BreakInTwo
 
         private void LateUpdate()
         {
-            // La nave è stata rimossa dal gioco: via anche il troncone
+            // The ship has been removed from the game: the bow section goes too
             if (_ready && (_shipRoot == null || _ship == null)) { Destroy(gameObject); return; }
             // Other mods (e.g. Euromod Hull Damage) may switch renderers back on: keep the replaced ones hidden
             for (int i = 0; i < _keepHidden.Count; i++)
@@ -359,7 +359,7 @@ namespace SinkingVariety.BreakInTwo
             if (!_ready || _rb == null || _grounded) return;
             try
             {
-                // Eventuale spostamento dell'origine del mondo: la nave si sposta senza velocità corrispondente
+                // The world origin may shift: the ship moves without a matching speed
                 if (_shipRoot != null)
                 {
                     Vector3 d = _shipRoot.position - _lastShipPos;
@@ -370,8 +370,8 @@ namespace SinkingVariety.BreakInTwo
                 float t = (float)(GameTime.missionElapsedTime - _t0);
                 float dtf = Mathf.Max(Time.fixedDeltaTime, 0.001f);
 
-                // Abbrivio: segue la decelerazione della nave (rapporto tra velocità attuale e iniziale),
-                // più una perdita propria e la spinta di separazione che si esaurisce in pochi secondi
+                // Way: follows the ship's deceleration (ratio between present and initial speed),
+                // plus a loss of her own and the separating push, which dies out in a few seconds
                 if (_ship != null && _shipSpeed0 > 1e-6f)
                 {
                     Vector3 sv = _ship._velocityVecInUnity; sv.y = 0f;
@@ -382,7 +382,7 @@ namespace SinkingVariety.BreakInTwo
                 float tilt = Mathf.Abs(SinkingApi.PitchOf(transform)) / 15f + Mathf.Abs(SinkingApi.RollOf(transform)) / 30f;
                 _coast *= Mathf.Exp(-dtf * (1f + tilt) / Mathf.Max(_coastTau, 1f));
                 Vector3 drift = _drift0 * (_ratio * _coast) + _sep0 * Mathf.Exp(-t / _sepTau);
-                // stesso passo che il gioco usa per far avanzare le navi (vale anche con la compressione del tempo)
+                // the same step the game uses to move ships (holds with time compression too)
                 if (_grounded == false && drift.sqrMagnitude > 0f)
                     _rb.position += drift * GameTime.fixedDeltaTime;
                 float g = Physics.gravity.magnitude;
@@ -401,7 +401,7 @@ namespace SinkingVariety.BreakInTwo
                 _rb.linearDamping = Mathf.Lerp(1f, 20f, sub);
                 _rb.angularDamping = 2f * Mathf.Lerp(1f, 20f, sub);
 
-                // Discesa verso il fondo, come fa il gioco per le navi che affondano
+                // Going to the bottom, as the game does for sinking ships
                 float y = transform.position.y;
                 if (y < -2f)
                 {
@@ -409,7 +409,7 @@ namespace SinkingVariety.BreakInTwo
                     _rb.AddForce(new Vector3(0f, a, 0f), ForceMode.Acceleration);
                 }
 
-                // Guida d'assetto (stesso controllore del plugin principale)
+                // Attitude control (the same controller as the main plugin)
                 float dt = Mathf.Max(Time.fixedDeltaTime, 0.001f);
                 float maxA = SinkingApi.MaxAssistAccel;
                 if (maxA > 0f)
@@ -453,7 +453,7 @@ namespace SinkingVariety.BreakInTwo
                     _rb.AddForce(Vector3.down * (SinkingApi.FinalPlungePull * g * SinkingApi.Ease((t - _tRelease) / 15f)), ForceMode.Acceleration);
                 }
 
-                // Fondale: il troncone non ha collider, quindi controlla con un raggio verso il basso
+                // Sea bed: the bow section has no collider, so a ray downwards checks it
                 if (Time.time >= _nextGroundCheck)
                 {
                     _nextGroundCheck = Time.time + 0.5f;
@@ -472,7 +472,7 @@ namespace SinkingVariety.BreakInTwo
                     }
                 }
 
-                // Molto in profondità: non serve più
+                // Very deep: no longer needed
                 if (y < -(_len + 45f)) Destroy(gameObject); // ~3 km
             }
             catch (Exception ex)

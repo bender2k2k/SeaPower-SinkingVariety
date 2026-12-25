@@ -11,23 +11,23 @@ namespace SinkingVariety.BreakInTwo
 {
     internal enum HitKind
     {
-        Underwater,   // siluri, mine, bombe di profondità, RBU, ASROC
-        Internal,     // esplosione secondaria della nave stessa (depositi munizioni, lanciatori, carburante)
-        Surface,      // missili, bombe, proiettili
+        Underwater,   // torpedoes, mines, depth charges, RBU, ASROC
+        Internal,     // secondary explosion of the ship herself (magazines, launchers, fuel)
+        Surface,      // missiles, bombs, shells
     }
 
     internal sealed class HitRec
     {
         public double Time;
         public HitKind Kind;
-        public float LocalZ;        // posizione longitudinale del colpo sulla nave (unità del gioco, + = prua)
+        public float LocalZ;        // where along the ship she was hit (game units, + = bow)
         public string Weapon;
     }
 
     internal sealed class ShipHits
     {
         public readonly List<HitRec> Recent = new List<HitRec>();
-        public HitRec KeelBreak;     // il colpo che ha portato _limitIntegrity sotto zero
+        public HitRec KeelBreak;     // the hit that took _limitIntegrity below zero
     }
 
     internal sealed class BlastCtx
@@ -41,9 +41,9 @@ namespace SinkingVariety.BreakInTwo
     }
 
     /// <summary>
-    /// Registra i colpi che le navi ricevono e la loro natura, per decidere se la nave si spezza
-    /// e dove. Si aggancia a Blastzone.CreateExplosion, che gestisce sia i colpi delle armi sia le
-    /// esplosioni secondarie interne alla nave.
+    /// Records the hits that ships take and their nature, to decide whether a ship breaks
+    /// and where. Hooked to Blastzone.CreateExplosion, which handles both weapon hits and
+    /// the secondary explosions inside the ship.
     /// </summary>
     [HarmonyPatch(typeof(Blastzone), nameof(Blastzone.CreateExplosion))]
     internal static class HitTracker
@@ -93,7 +93,7 @@ namespace SinkingVariety.BreakInTwo
                     foreach (var k in dict.Keys) if (k is ObjectBase ob) seen.Add(ob);
                 if (FChecked?.GetValue(__instance) is IEnumerable set)
                     foreach (var k in set) if (k is ObjectBase ob) seen.Add(ob);
-                // Esplosione secondaria: colpisce comunque la nave che l'ha generata
+                // Secondary explosion: it always hits the ship that caused it
                 if (__instance._isSecondaryExplosion && __state.Platform != null) seen.Add(__state.Platform);
 
                 foreach (var ob in seen) Record(ob, __state);
@@ -101,7 +101,7 @@ namespace SinkingVariety.BreakInTwo
             catch (Exception ex) { SinkingApi.Log("[Break] HitTracker.Postfix: " + ex.Message); }
         }
 
-        // Gira sempre, anche se l'esplosione lancia un'eccezione: il contesto non resta mai appeso
+        // Always runs, even if the explosion throws an exception: the context is never left hanging
         [HarmonyFinalizer]
         private static Exception Finalizer(Exception __exception, BlastCtx __state)
         {
@@ -124,7 +124,7 @@ namespace SinkingVariety.BreakInTwo
                         return HitKind.Underwater;
                 }
             }
-            // esplosione sotto la superficie (es. bombe vicine allo scafo): conta come subacquea
+            // explosion below the surface (e.g. bombs close to the hull): counts as underwater
             return pos.y < -0.01f ? HitKind.Underwater : HitKind.Surface;
         }
 
@@ -146,18 +146,18 @@ namespace SinkingVariety.BreakInTwo
             if (h.KeelBreak == null && c._limitIntegrity < 0f) h.KeelBreak = rec;
         }
 
-        // ------------------------------------------------------------------ decisione
+        // ------------------------------------------------------------------ decision
 
         internal struct Verdict
         {
             public float Chance;
-            public float CutZ;   // NaN = usa quello predefinito
+            public float CutZ;   // NaN = use the default one
             public string Why;
             public float Immediate;  // 0.4.0: chance that she breaks at once (catastrophic explosion) instead of late
         }
 
         /// <summary>
-        /// Valuta la causa dell'affondamento nel momento in cui inizia (dentro Compartments.Sink).
+        /// Judges the cause of the sinking at the moment it starts (inside Compartments.Sink).
         /// </summary>
         public static Verdict Judge(Compartments c)
         {
@@ -168,10 +168,10 @@ namespace SinkingVariety.BreakInTwo
             float L = Mathf.Max(c.getBounds().size.z, 0.01f);
             Hits.TryGetValue(c, out var hits);
 
-            // 1) Affonda durante un'esplosione che la riguarda: colpo critico o esplosione interna
+            // 1) She sinks during an explosion that concerns her: critical hit or internal explosion
             foreach (var ctx in Active)
             {
-                if (ctx.Frame != Time.frameCount) continue; // contesto rimasto da un frame precedente
+                if (ctx.Frame != Time.frameCount) continue; // context left over from an earlier frame
                 bool own = ctx.Platform == ob && ctx.Kind == HitKind.Internal;
                 float dist = Vector3.Distance(ctx.Pos, root.position);
                 if (!own && dist > 0.75f * L + ctx.Radius) continue;
@@ -187,7 +187,7 @@ namespace SinkingVariety.BreakInTwo
                 }
             }
 
-            // 2) Trave di scafo ceduta (_limitIntegrity < 0): il gioco la usa come resistenza strutturale
+            // 2) Hull girder gone (_limitIntegrity < 0): the game uses it as structural strength
             if (c._limitIntegrity < 0f)
             {
                 var k = hits?.KeelBreak;
@@ -200,7 +200,7 @@ namespace SinkingVariety.BreakInTwo
                 }
             }
 
-            // 3) Esplosione interna recente
+            // 3) Recent internal explosion
             if (hits != null)
             {
                 for (int i = hits.Recent.Count - 1; i >= 0; i--)
@@ -212,7 +212,7 @@ namespace SinkingVariety.BreakInTwo
                 }
             }
 
-            // 4) Allagamento progressivo: raro, un po' più probabile se l'acqua è al centro
+            // 4) Progressive flooding: rare, a little likelier if the water is amidships
             float total = 1f, mid = 0f;
             for (int i = 0; i < c._compartmentsCount; i++)
             {

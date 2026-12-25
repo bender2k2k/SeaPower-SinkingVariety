@@ -5,36 +5,36 @@ using UnityEngine;
 namespace SinkingVariety
 {
     /// <summary>
-    /// Punto di estensione pubblico per moduli opzionali (es. SinkingVariety.BreakInTwo.dll).
-    /// Senza moduli registrati il plugin funziona da solo con gli scenari base.
+    /// Public extension point for optional modules (e.g. SinkingVariety.BreakInTwo.dll).
+    /// With no module registered the plugin works on its own with the basic endings.
     /// </summary>
     public static class SinkingApi
     {
-        /// <summary>Versione dell'API, da controllare nei moduli.</summary>
+        /// <summary>Version of the API, to be checked by the modules.</summary>
         public const int ApiVersion = 6;
 
         /// <summary>API 3: true when Seapower Multiplayer is installed (random draws must then be deterministic).</summary>
         public static bool MultiplayerPresent => Plugin.MultiplayerPresent;
 
         /// <summary>
-        /// Probabilità (0..1) che questa nave si spezzi in due, valutata quando comincia ad affondare.
-        /// Viene estratta prima degli altri scenari. Null = modulo assente.
+        /// Chance (0..1) that this ship breaks in two, judged when she starts to sink.
+        /// Drawn before the other endings. Null = no module.
         /// </summary>
         public static Func<Compartments, float> BreakChance;
 
-        /// <summary>Spiegazione breve della probabilità, per il log (opzionale).</summary>
+        /// <summary>Short explanation of the chance, for the log (optional).</summary>
         public static Func<Compartments, string> BreakReason;
 
         /// <summary>
-        /// Posizione del taglio (z locale in unità del gioco, + verso prua): riceve quella predefinita
-        /// e ne restituisce una migliore, oppure NaN per lasciarla invariata (opzionale).
+        /// Position of the cut (local z in game units, + towards the bow): receives the default one
+        /// and returns a better one, or NaN to leave it unchanged (optional).
         /// </summary>
         public static Func<Compartments, float, float> BreakCut;
 
         /// <summary>
-        /// Esegue la rottura: (compartimenti, z locale del taglio con + verso prua, seme).
-        /// Ritorna false se non è riuscita: in quel caso il plugin usa lo scenario Bow.
-        /// La nave originale diventa il troncone di poppa; il modulo crea e gestisce quello di prua.
+        /// Carries out the break: (compartments, local z of the cut with + towards the bow, seed).
+        /// Returns false if it failed: the plugin then uses the Bow ending.
+        /// The original ship becomes the stern section; the module creates and runs the bow section.
         /// </summary>
         public static Func<Compartments, float, int, bool> BreakHandler;
 
@@ -112,15 +112,15 @@ namespace SinkingVariety
             DimCache.Add(c, new[] { L, W, H, lengthM });
         }
 
-        /// <summary>Rollio in gradi, positivo = babordo giù.</summary>
+        /// <summary>Roll in degrees, positive = port side down.</summary>
         public static float RollOf(Transform tr) => SinkController.RollOf(tr);
 
-        /// <summary>Beccheggio in gradi, positivo = prua giù.</summary>
+        /// <summary>Pitch in degrees, positive = bow down.</summary>
         public static float PitchOf(Transform tr) => SinkController.PitchOf(tr);
 
         public static float Ease(float x) => SinkController.Ease(x);
 
-        /// <summary>Controllore di velocità angolare usato dal plugin (ritorna rad/s²).</summary>
+        /// <summary>Angular velocity controller used by the plugin (returns rad/s²).</summary>
         public static float AssistAccel(float errDeg, float rateRad, float damping, float sizeFactor, float dt, ref float integ, float maxA)
             => SinkController.Controller(errDeg, rateRad, damping, sizeFactor, dt, ref integ, maxA);
 

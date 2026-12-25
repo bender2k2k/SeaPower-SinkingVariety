@@ -7,8 +7,8 @@ using UnityEngine.Rendering;
 namespace SinkingVariety.BreakInTwo
 {
     /// <summary>
-    /// Esegue la rottura: la nave originale diventa il troncone di poppa (la sua fisica resta quella del gioco,
-    /// guidata da Sinking Variety), il troncone di prua è un oggetto nuovo con fisica propria (BowSection).
+    /// Carries out the break: the original ship becomes the stern section (her physics stay the game's,
+    /// steered by Sinking Variety), the bow section is a new object with physics of its own (BowSection).
     /// </summary>
     internal static class Breaker
     {
@@ -247,7 +247,7 @@ namespace SinkingVariety.BreakInTwo
 
         private static bool Skip(Renderer r, ObjectBase ob, Transform root)
         {
-            // Oggetti di altre unità (es. aerei sul ponte) o dei compartimenti
+            // Objects of other units (e.g. aircraft on deck) or of the compartments
             var owner = r.GetComponentInParent<ObjectBase>(true);
             if (owner != null && owner != ob) return true;
             for (var t = r.transform; t != null && t != root; t = t.parent)
